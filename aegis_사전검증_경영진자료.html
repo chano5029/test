@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEGIS 사전 검증 방법론</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap');
+
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2332;
+    --border: #1e2d3d;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-light: #60a5fa;
+    --accent-glow: rgba(59, 130, 246, 0.15);
+    --green: #10b981;
+    --green-glow: rgba(16, 185, 129, 0.15);
+    --amber: #f59e0b;
+    --amber-glow: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-glow: rgba(239, 68, 68, 0.15);
+    --purple: #8b5cf6;
+    --purple-glow: rgba(139, 92, 246, 0.15);
+    --cyan: #06b6d4;
+    --cyan-glow: rgba(6, 182, 212, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-snap-type: y proximity;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(10, 14, 23, 0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: var(--accent-light);
+  }
+  .nav-links {
+    display: flex;
+    gap: 28px;
+  }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent-light); }
+
+  /* Sections */
+  section {
+    min-height: 100vh;
+    padding: 100px 60px 80px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .section-subtitle {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 48px;
+    font-weight: 300;
+    line-height: 1.9;
+  }
+
+  /* Hero Section */
+  #hero {
+    text-align: center;
+    align-items: center;
+  }
+  #hero .section-title {
+    font-size: 52px;
+    max-width: 900px;
+  }
+  #hero .section-subtitle {
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    background: var(--accent-glow);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent-light);
+    margin-bottom: 24px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .hero-meta-item {
+    text-align: center;
+  }
+  .hero-meta-item .value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent-light);
+  }
+  .hero-meta-item .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Problem Section */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 12px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(59, 130, 246, 0.3);
+  }
+  .stat-card .number {
+    font-size: 48px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .stat-card .desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .stat-card .source {
+    font-size: 11px;
+    color: rgba(148, 163, 184, 0.5);
+    margin-top: 12px;
+  }
+  .stat-red .number { color: var(--red); }
+  .stat-amber .number { color: var(--amber); }
+  .stat-green .number { color: var(--green); }
+
+  /* Comparison Bar */
+  .cost-compare {
+    display: flex;
+    gap: 32px;
+    margin-top: 36px;
+    align-items: flex-end;
+  }
+  .cost-bar-wrap {
+    flex: 1;
+    text-align: center;
+  }
+  .cost-bar {
+    border-radius: 12px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 16px;
+    font-weight: 700;
+    font-size: 20px;
+    transition: height 0.5s ease;
+  }
+  .cost-bar-label {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .cost-bar-sub {
+    font-size: 12px;
+    color: rgba(148, 163, 184, 0.5);
+    margin-top: 4px;
+  }
+
+  /* Pipeline Flow */
+  .pipeline {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 12px;
+    position: relative;
+  }
+  .pipeline-stage {
+    flex: 1;
+    padding: 28px 20px;
+    border-radius: 16px;
+    position: relative;
+    text-align: center;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .pipeline-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: 20px;
+  }
+  .pipeline-stage .stage-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .pipeline-stage .stage-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .pipeline-stage .stage-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .stage-blue { border-color: rgba(59, 130, 246, 0.3); background: linear-gradient(180deg, rgba(59, 130, 246, 0.08), transparent); }
+  .stage-blue .stage-num { color: var(--accent); }
+  .stage-purple { border-color: rgba(139, 92, 246, 0.3); background: linear-gradient(180deg, rgba(139, 92, 246, 0.08), transparent); }
+  .stage-purple .stage-num { color: var(--purple); }
+  .stage-green { border-color: rgba(16, 185, 129, 0.3); background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), transparent); }
+  .stage-green .stage-num { color: var(--green); }
+
+  /* Detail Cards */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 12px;
+  }
+  .detail-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+  }
+  .detail-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .detail-card .icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .icon-blue { background: var(--accent-glow); }
+  .icon-purple { background: var(--purple-glow); }
+  .icon-green { background: var(--green-glow); }
+  .icon-amber { background: var(--amber-glow); }
+  .icon-cyan { background: var(--cyan-glow); }
+
+  .step-list {
+    list-style: none;
+    counter-reset: step;
+  }
+  .step-list li {
+    counter-increment: step;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .step-list li:last-child { border-bottom: none; }
+  .step-list li::before {
+    content: counter(step);
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--accent-glow);
+    color: var(--accent-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Table */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 12px;
+    background: var(--surface);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .data-table th {
+    background: var(--surface2);
+    padding: 14px 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 14px 20px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(59, 130, 246, 0.03); }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-green { background: var(--green-glow); color: var(--green); }
+  .badge-amber { background: var(--amber-glow); color: var(--amber); }
+  .badge-red { background: var(--red-glow); color: var(--red); }
+  .badge-blue { background: var(--accent-glow); color: var(--accent-light); }
+  .badge-purple { background: var(--purple-glow); color: var(--purple); }
+
+  /* Case Study */
+  .case-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 12px;
+  }
+  .case-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .case-card:hover { transform: translateY(-4px); border-color: rgba(59, 130, 246, 0.3); }
+  .case-card .company {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .case-card h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .case-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .case-card .metric {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .case-card .metric strong {
+    color: var(--accent-light);
+  }
+
+  /* AEGIS Result */
+  .result-highlight {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(59, 130, 246, 0.08));
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 16px;
+    padding: 36px;
+    margin-top: 12px;
+  }
+  .result-highlight h3 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 16px;
+  }
+  .result-highlight p {
+    font-size: 15px;
+    color: var(--text-muted);
+    max-width: 800px;
+    line-height: 1.8;
+  }
+  .result-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .result-col h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+  .result-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .check { color: var(--green); font-weight: bold; }
+
+  /* UA Flow */
+  .ua-flow {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .ua-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 14px;
+    text-align: center;
+    position: relative;
+  }
+  .ua-step .step-letter {
+    font-size: 20px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .ua-step .step-name {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .ua-step .step-q {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .ua-step .step-budget {
+    margin-top: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-light);
+  }
+  .ua-step-p { border-color: rgba(148, 163, 184, 0.2); }
+  .ua-step-p .step-letter { color: var(--text-muted); }
+  .ua-step-a { border-color: rgba(59, 130, 246, 0.3); }
+  .ua-step-a .step-letter { color: var(--accent); }
+  .ua-step-b { border-color: rgba(139, 92, 246, 0.3); }
+  .ua-step-b .step-letter { color: var(--purple); }
+  .ua-step-c { border-color: rgba(6, 182, 212, 0.3); }
+  .ua-step-c .step-letter { color: var(--cyan); }
+  .ua-step-d { border-color: rgba(16, 185, 129, 0.3); }
+  .ua-step-d .step-letter { color: var(--green); }
+  .ua-step-e { border-color: rgba(245, 158, 11, 0.3); }
+  .ua-step-e .step-letter { color: var(--amber); }
+
+  /* Verification Matrix */
+  .matrix-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 12px;
+    background: var(--surface);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .matrix-table th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .matrix-table th:last-child { border-right: none; }
+  .matrix-table td {
+    padding: 12px 16px;
+    font-size: 13px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .matrix-table td:first-child { text-align: left; font-weight: 500; }
+  .matrix-table td:last-child { border-right: none; }
+  .matrix-table tr:last-child td { border-bottom: none; }
+
+  /* Quote */
+  .quote-block {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.06), rgba(139, 92, 246, 0.06));
+    border-left: 4px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 28px 32px;
+    margin-top: 32px;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 60px;
+    color: var(--text-muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* Section divider */
+  .divider {
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+    border-radius: 2px;
+    margin-bottom: 32px;
+  }
+
+  /* Conditions list */
+  .condition-list {
+    list-style: none;
+    margin-top: 16px;
+  }
+  .condition-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .condition-list li:last-child { border-bottom: none; }
+  .condition-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--amber-glow);
+    color: var(--amber);
+  }
+
+  /* Inline keyword highlight */
+  .kw {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .kw-blue { background: var(--accent-glow); color: var(--accent-light); }
+  .kw-green { background: var(--green-glow); color: var(--green); }
+  .kw-purple { background: var(--purple-glow); color: var(--purple); }
+
+  /* Phase 1 Sequential Flow */
+  .phase1-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin-top: 12px;
+  }
+  .phase1-step {
+    width: 100%;
+    max-width: 700px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+    transition: border-color 0.2s;
+  }
+  .phase1-step:hover {
+    border-color: rgba(59, 130, 246, 0.3);
+  }
+  .phase1-step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .phase1-num {
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .phase1-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .phase1-body {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    padding-left: 2px;
+  }
+  .phase1-arrow {
+    font-size: 18px;
+    color: var(--text-muted);
+    padding: 6px 0;
+    opacity: 0.5;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    section { padding: 80px 24px 60px; }
+    .section-title { font-size: 28px; }
+    #hero .section-title { font-size: 32px; }
+    .stat-grid, .case-grid, .detail-grid { grid-template-columns: 1fr; }
+    .pipeline { flex-direction: column; }
+    .pipeline-arrow { transform: rotate(90deg); width: auto; height: 30px; }
+    .ua-flow { grid-template-columns: repeat(3, 1fr); }
+    .result-cols { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+  <div class="nav-logo">AEGIS</div>
+  <div class="nav-links">
+    <a href="#hero">Overview</a>
+    <a href="#why">Why</a>
+    <a href="#how">How</a>
+    <a href="#phase1">Phase 1</a>
+    <a href="#phase2">Phase 2</a>
+    <a href="#benchmark">Benchmark</a>
+    <a href="#result">Result</a>
+    <a href="#next">Next</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-badge">AEGIS Project &middot; 사전 검증 방법론</div>
+  <h1 class="section-title">빌드 전에 검증하고,<br>데이터로 판단 근거를 만든다</h1>
+  <p class="section-subtitle">
+    <span class="kw kw-blue">LLM 사고실험</span>과 <span class="kw kw-green">UA 테스트</span>를 결합한 2단계 파이프라인으로 불확실성을 최소화하고, 의사결정에 필요한 근거를 사전에 확보합니다.
+  </p>
+  <div class="hero-meta">
+    <div class="hero-meta-item">
+      <div class="value">2단계</div>
+      <div class="label">검증 파이프라인</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="value">3 LLM</div>
+      <div class="label">독립 병렬 시뮬레이션</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="value">6 Step</div>
+      <div class="label">UA 테스트 프로세스</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="value">4~12주</div>
+      <div class="label">전체 검증 소요 기간</div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY: 왜 사전 검증이 필요한가 -->
+<section id="why">
+  <div class="section-label">WHY</div>
+  <div class="divider"></div>
+  <h2 class="section-title">왜 사전 검증이 필요한가?</h2>
+  <p class="section-subtitle">모바일 게임의 <span class="kw kw-blue">83%</span>가 출시 3년 내에 실패합니다. 본격적인 프로덕션 단계에 진입하기 이전에 충분한 <span class="kw kw-purple">판단 근거</span>를 확보하고자 합니다.</p>
+
+  <div class="stat-grid">
+    <div class="stat-card stat-red">
+      <div class="number">83%</div>
+      <div class="desc">모바일 게임이 출시 후<br>3년 내 사실상 실패</div>
+      <div class="source">SuperScale / VentureBeat 2024</div>
+    </div>
+    <div class="stat-card stat-amber">
+      <div class="number">43%</div>
+      <div class="desc">개발 중 프로젝트가<br>킬(Kill) 되는 비율</div>
+      <div class="source">Game Developer Magazine</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="number">5%</div>
+      <div class="desc">7년 이상 라이브 서비스에<br>성공하는 게임</div>
+      <div class="source">SuperScale Research</div>
+    </div>
+  </div>
+
+  <div class="cost-compare">
+    <div class="cost-bar-wrap">
+      <div class="cost-bar" style="height: 240px; background: linear-gradient(180deg, rgba(239,68,68,0.4), rgba(239,68,68,0.1)); border: 1px solid rgba(239,68,68,0.3); color: var(--red);">
+        $500K~$3M+
+      </div>
+      <div class="cost-bar-label">모바일 게임 개발 비용</div>
+      <div class="cost-bar-sub">미드코어 슈터 기준, 12~24개월</div>
+    </div>
+    <div class="cost-bar-wrap">
+      <div class="cost-bar" style="height: 60px; background: linear-gradient(180deg, rgba(16,185,129,0.4), rgba(16,185,129,0.1)); border: 1px solid rgba(16,185,129,0.3); color: var(--green);">
+        극소 비용
+      </div>
+      <div class="cost-bar-label">AEGIS 사전 검증 비용</div>
+      <div class="cost-bar-sub">개발비 대비 극히 작은 투자로 4~12주 내 검증</div>
+    </div>
+    <div class="cost-bar-wrap">
+      <div class="cost-bar" style="height: 120px; background: linear-gradient(180deg, rgba(59,130,246,0.4), rgba(59,130,246,0.1)); border: 1px solid rgba(59,130,246,0.3); color: var(--accent-light);">
+        리스크 사전 차단
+      </div>
+      <div class="cost-bar-label">근거 없는 제작 착수 방지</div>
+      <div class="cost-bar-sub">검증되지 않은 가설에 대규모 리소스 투입을 예방</div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW: 전체 검증 구조 -->
+<section id="how">
+  <div class="section-label">HOW</div>
+  <div class="divider"></div>
+  <h2 class="section-title">2단계 검증 파이프라인</h2>
+  <p class="section-subtitle"><span class="kw kw-blue">이론적 검증 (사고실험)</span> 에서 <span class="kw kw-green">실증적 검증 (UA 테스트)</span> 으로 이어지는 구조입니다. 각 단계는 고유한 역할과 검증 범위를 가지며, 최종 의사결정을 위한 판단 근거를 축적합니다.</p>
+
+  <div class="pipeline">
+    <div class="pipeline-stage stage-blue">
+      <div class="stage-num">PHASE 1</div>
+      <div class="stage-title">사고실험</div>
+      <div class="stage-desc">이론적 검증<br><br>
+        <span style="color: var(--accent-light);">질문:</span> "만들 근거가 있는가?"<br><br>
+        <span style="color: var(--accent-light);">도구:</span> LLM 3종 + 전문가 5인 + 유저 3인<br><br>
+        <span style="color: var(--accent-light);">산출물:</span> 가설 검토 결과 + 조건 도출
+      </div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-stage stage-purple">
+      <div class="stage-num">INSIGHT</div>
+      <div class="stage-title">판단 근거 축적</div>
+      <div class="stage-desc">의사결정 참고자료<br><br>
+        <span style="color: var(--purple);">검토 결과:</span><br>
+        A. 제작 착수 근거 확보됨<br>
+        B. 추가 검증 필요<br>
+        C. 근거 불충분
+      </div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-stage stage-green">
+      <div class="stage-num">PHASE 2</div>
+      <div class="stage-title">UA 테스트</div>
+      <div class="stage-desc">실증적 검증<br><br>
+        <span style="color: var(--green);">질문:</span> "실제 유저가 반응하는가?"<br><br>
+        <span style="color: var(--green);">도구:</span> 실제 광고 캠페인 (Meta/TikTok/Google)<br><br>
+        <span style="color: var(--green);">산출물:</span> 시장 데이터 + 전략 시사점
+      </div>
+    </div>
+  </div>
+
+  <!-- 검증 범위 매트릭스 -->
+  <table class="matrix-table" style="margin-top: 48px;">
+    <thead>
+      <tr>
+        <th style="text-align: left;">검증 항목</th>
+        <th>사고실험</th>
+        <th>UA 테스트</th>
+        <th>별도 검증</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>장르 시장성</td><td><span class="badge badge-blue">이론</span></td><td><span class="badge badge-green">실증</span></td><td></td></tr>
+      <tr><td>타겟 시장</td><td><span class="badge badge-blue">방향</span></td><td><span class="badge badge-green">구체화</span></td><td></td></tr>
+      <tr><td>아트 방향</td><td></td><td><span class="badge badge-green">실증</span></td><td></td></tr>
+      <tr><td>매체 전략</td><td></td><td><span class="badge badge-green">실증</span></td><td></td></tr>
+      <tr><td>온보딩 UX</td><td></td><td></td><td><span class="badge badge-purple">플레이테스트</span></td></tr>
+      <tr><td>기술 최적화</td><td></td><td></td><td><span class="badge badge-purple">프로토타입</span></td></tr>
+      <tr><td>BM 설계</td><td></td><td></td><td><span class="badge badge-purple">별도 분석</span></td></tr>
+      <tr><td>경쟁 대응</td><td><span class="badge badge-blue">시나리오</span></td><td></td><td><span class="badge badge-purple">모니터링</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- PHASE 1: 사고실험 상세 -->
+<section id="phase1">
+  <div class="section-label">PHASE 1 — 이론적 검증</div>
+  <div class="divider"></div>
+  <h2 class="section-title">AI 사고실험: 5단계 검증 프로세스</h2>
+  <p class="section-subtitle"><span class="kw kw-blue">3대 LLM</span>(Claude, Gemini, ChatGPT)을 독립적으로 실행하고, <span class="kw kw-purple">전문가·유저 페르소나</span> 리뷰를 더해 다각적인 인사이트를 도출합니다.</p>
+
+  <!-- Sequential flow for Phase 1 -->
+  <div class="phase1-flow">
+    <div class="phase1-step">
+      <div class="phase1-step-header">
+        <span class="phase1-num" style="background: var(--accent-glow); color: var(--accent-light);">STEP 1</span>
+        <span class="phase1-title">검증 프레임 설계</span>
+      </div>
+      <div class="phase1-body">핵심 가설 구체화 &middot; 검증 기준 수립 &middot; 페르소나 설계 (전문가 5인 + 유저 3인)</div>
+    </div>
+    <div class="phase1-arrow">&#8595;</div>
+    <div class="phase1-step">
+      <div class="phase1-step-header">
+        <span class="phase1-num" style="background: var(--purple-glow); color: var(--purple);">STEP 2</span>
+        <span class="phase1-title">LLM 시뮬레이션</span>
+      </div>
+      <div class="phase1-body">Claude, Gemini, ChatGPT를 동일 프롬프트로 독립 병렬 실행하여 각각의 관점과 결론을 수집</div>
+    </div>
+    <div class="phase1-arrow">&#8595;</div>
+    <div class="phase1-step">
+      <div class="phase1-step-header">
+        <span class="phase1-num" style="background: var(--cyan-glow); color: var(--cyan);">STEP 3</span>
+        <span class="phase1-title">교차 분석</span>
+      </div>
+      <div class="phase1-body">3개 모델 답변의 공통점 &middot; 차이점 &middot; 공백(gap) 영역을 추출하여 종합 시사점 도출</div>
+    </div>
+    <div class="phase1-arrow">&#8595;</div>
+    <div class="phase1-step">
+      <div class="phase1-step-header">
+        <span class="phase1-num" style="background: var(--amber-glow); color: var(--amber);">STEP 4</span>
+        <span class="phase1-title">전문가 &middot; 유저 리뷰</span>
+      </div>
+      <div class="phase1-body">전문가 5인 + 유저 3인 페르소나가 LLM 결과를 메타 리뷰하여 불확실성 보완 및 공백 해소</div>
+    </div>
+    <div class="phase1-arrow">&#8595;</div>
+    <div class="phase1-step">
+      <div class="phase1-step-header">
+        <span class="phase1-num" style="background: var(--green-glow); color: var(--green);">STEP 5</span>
+        <span class="phase1-title">종합 인사이트 정리</span>
+      </div>
+      <div class="phase1-body">전체 검토 결과를 종합하여 판단 근거, 주요 리스크, 추가 검증이 필요한 영역을 정리</div>
+    </div>
+  </div>
+</section>
+
+<!-- PHASE 2: UA 테스트 -->
+<section id="phase2">
+  <div class="section-label">PHASE 2 — 실증적 검증</div>
+  <div class="divider"></div>
+  <h2 class="section-title">UA 테스트: 빌드 없이 시장성 검증</h2>
+  <p class="section-subtitle"><span class="kw kw-green">앱 빌드 없이</span> 광고 소재(비디오)만으로 장르, 시장, 아트, 매체를 순차적으로 검증합니다. 한 번에 <span class="kw kw-purple">하나의 변수만 격리</span>하여 테스트하는 것이 핵심 원칙입니다.</p>
+
+  <div class="ua-flow">
+    <div class="ua-step ua-step-p">
+      <div class="step-letter">P</div>
+      <div class="step-name">Pilot Setup</div>
+      <div class="step-q">측정 인프라가<br>작동하나?</div>
+      <div class="step-budget">1~2일</div>
+    </div>
+    <div class="ua-step ua-step-a">
+      <div class="step-letter">A</div>
+      <div class="step-name">장르 검증</div>
+      <div class="step-q">이 장르가<br>먹히나?</div>
+      <div class="step-budget">3~5일</div>
+    </div>
+    <div class="ua-step ua-step-b">
+      <div class="step-letter">B</div>
+      <div class="step-name">국가 스크리닝</div>
+      <div class="step-q">어느 시장에서<br>먹히나?</div>
+      <div class="step-budget">3~5일</div>
+    </div>
+    <div class="ua-step ua-step-c">
+      <div class="step-letter">C</div>
+      <div class="step-name">아트 최적화</div>
+      <div class="step-q">어떤 비주얼이<br>먹히나?</div>
+      <div class="step-budget">4~7일</div>
+    </div>
+    <div class="ua-step ua-step-d">
+      <div class="step-letter">D</div>
+      <div class="step-name">매체 최적화</div>
+      <div class="step-q">어떤 매체에서,<br>어떤 소재로?</div>
+      <div class="step-budget">5~10일</div>
+    </div>
+    <div class="ua-step ua-step-e">
+      <div class="step-letter">E</div>
+      <div class="step-name">이상치 검증</div>
+      <div class="step-q">이 데이터를<br>믿어도 되나?</div>
+      <div class="step-budget">수시 병렬</div>
+    </div>
+  </div>
+
+  <!-- Step별 핵심 지표 -->
+  <table class="data-table" style="margin-top: 36px;">
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>핵심 지표</th>
+        <th>긍정 시그널</th>
+        <th>주의 시그널</th>
+        <th>재검토 시그널</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Step A</strong> : 장르 확인</td>
+        <td>CTR</td>
+        <td><span class="badge badge-green">자사기준 중위 이상 + 장르 성장</span></td>
+        <td><span class="badge badge-amber">하위 + 장르 성장</span></td>
+        <td><span class="badge badge-red">장르 쇠퇴 + UA 하위</span></td>
+      </tr>
+      <tr>
+        <td><strong>Step B</strong> : 국가 스크리닝</td>
+        <td>CTR + CPC</td>
+        <td><span class="badge badge-green">상위 3~5개국 중위 이상</span></td>
+        <td><span class="badge badge-amber">Tier 2~3만 반응</span></td>
+        <td><span class="badge badge-red">전체 미달</span></td>
+      </tr>
+      <tr>
+        <td><strong>Step C</strong> : 아트 최적화</td>
+        <td>CTR + CVR</td>
+        <td><span class="badge badge-green">글로벌 우세 스타일 존재</span></td>
+        <td><span class="badge badge-amber">국가별 선호 상이</span></td>
+        <td><span class="badge badge-red">전체 벤치마크 미달</span></td>
+      </tr>
+      <tr>
+        <td><strong>Step D</strong> : 매체 최적화</td>
+        <td>추정 CPI + CVR</td>
+        <td><span class="badge badge-green">보정 CPI ≤ 벤치마크 중위</span></td>
+        <td><span class="badge badge-amber">일부 국가만 효율</span></td>
+        <td><span class="badge badge-red">전체 보정 CPI 초과</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">각 Step의 결과는 최종 의사결정을 위한 참고 데이터로 활용되며, 이 과정 자체가 결정을 내리는 것은 아닙니다.</p>
+</section>
+
+<!-- BENCHMARK: 업계 벤치마크 -->
+<section id="benchmark">
+  <div class="section-label">BENCHMARK</div>
+  <div class="divider"></div>
+  <h2 class="section-title">업계는 이미 사전 검증을 하고 있다</h2>
+  <p class="section-subtitle">글로벌 주요 게임사들은 제각각의 방식으로 <span class="kw kw-blue">빌드 전 검증</span> 체계를 운영하고 있습니다. AEGIS의 방법론은 이러한 흐름 위에 <span class="kw kw-purple">LLM</span>이라는 새로운 도구를 결합한 접근입니다.</p>
+
+  <div class="case-grid">
+    <div class="case-card">
+      <div class="company">Supercell</div>
+      <h4>"Kill the Game" 문화</h4>
+      <p>프로토타입~소프트론칭 단계에서 엄격한 메트릭 기반 Kill/Go 결정. 실패를 축하하는 샴페인 문화.</p>
+      <div class="metric">
+        10년간 <strong>30+개 게임 킬</strong> → 최종 <strong>5개만 론칭</strong> (성공률 14%)
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="company">Riot Games</div>
+      <h4>다단계 프로토타입 검증</h4>
+      <p>대규모 팀 구성 전 목표 플레이어 정의, 핵심 혁신 요소 시연, 팀 심층 이해도를 필수 검증.</p>
+      <div class="metric">
+        Wild Rift: <strong>프로토타입부터 외부 플레이테스트</strong> 실행
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="company">Zynga</div>
+      <h4>Fake Door 마켓 검증</h4>
+      <p>5단어 게임 컨셉 → 가짜 광고 게시 → CTR 측정으로 개발 결정. 주당 100개 아이디어 테스트.</p>
+      <div class="metric">
+        기존 업계 연 4개 vs Zynga <strong>주 100개</strong> 컨셉 검증
+      </div>
+    </div>
+  </div>
+
+  <div class="quote-block" style="margin-top: 36px;">
+    AEGIS는 LLM 사고실험이라는 <strong>새로운 도구</strong>를 검증 파이프라인에 도입했습니다. 기존 UA 테스트만으로는 확보하기 어려웠던 <strong>이론적 근거</strong>를 빌드 전에 마련할 수 있다는 점이 기존 업계 방법론과의 핵심 차별점입니다.
+  </div>
+</section>
+
+<!-- RESULT: 실제 사고실험 결과 -->
+<section id="result">
+  <div class="section-label">CASE STUDY</div>
+  <div class="divider"></div>
+  <h2 class="section-title">AEGIS 사고실험 실행 결과</h2>
+  <p class="section-subtitle"><span class="kw kw-green">한타 중심 모바일 슈터</span>의 이머징 마켓 타당성을 검증한 실제 사례입니다. 사고실험을 통해 도출된 <span class="kw kw-blue">인사이트</span>가 향후 방향성 수립에 어떻게 활용될 수 있는지를 보여줍니다.</p>
+
+  <div class="result-highlight">
+    <h3>사고실험 결과 요약 — 제작 착수 근거 확인</h3>
+    <p>사고실험을 통해 확인된 핵심 시사점: 만들 근거는 존재하며, 성패를 좌우하는 요인은 <strong>누구를 위해 만드는지</strong>(SEA MOBA 유저), <strong>얼마나 오래 운영할 수 있는지</strong>(라이브 서비스 역량), <strong>Valorant Mobile이 덮지 못하는 층을 정확히 겨냥하는지</strong>에 달려 있다는 점입니다.</p>
+
+    <div class="result-cols">
+      <div class="result-col">
+        <h4>Q1 — 선례 근거: 충분</h4>
+        <div style="font-size: 13px; color: var(--accent-light); margin-bottom: 12px; line-height: 1.5;">"한타 중심 모바일 슈터가 이머징 마켓에서 성공한 선례가 존재하는가?"</div>
+        <div class="result-item"><span class="check">&#10003;</span> Valorant Mobile 중국 MAU 5,000만</div>
+        <div class="result-item"><span class="check">&#10003;</span> Blood Strike SEA/LATAM 1억 다운로드</div>
+        <div class="result-item"><span class="check">&#10003;</span> 실패 원인은 한타가 아닌 운영/최적화/BM</div>
+        <div class="result-item"><span class="check">&#10003;</span> LLM 3개 + 전문가 5인 모두 확인</div>
+      </div>
+      <div class="result-col">
+        <h4>Q2 — 시장 근거: 충분</h4>
+        <div style="font-size: 13px; color: var(--accent-light); margin-bottom: 12px; line-height: 1.5;">"SEA/LATAM/MENA 이머징 마켓에 유의미한 타겟 유저층이 존재하는가?"</div>
+        <div class="result-item"><span class="check">&#10003;</span> MOBA + 슈터 수요 교집합 = 타겟</div>
+        <div class="result-item"><span class="check">&#10003;</span> SEA $53.7B / LATAM $7.2B / MENA $2B</div>
+        <div class="result-item"><span class="check">&#10003;</span> MENA 18% YoY, LATAM 13% YoY 성장</div>
+        <div class="result-item"><span class="check">&#10003;</span> SEA MOBA 유저가 1차 타겟으로 적합</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LLM 판정 비교 -->
+  <table class="data-table" style="margin-top: 36px;">
+    <thead>
+      <tr>
+        <th></th>
+        <th>Claude (Opus 4.6)</th>
+        <th>Gemini (3.1 Pro)</th>
+        <th>ChatGPT (5.2 Pro)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Q1 검토 결과</strong></td>
+        <td><span class="badge badge-green">충분</span></td>
+        <td><span class="badge badge-amber">불명확*</span></td>
+        <td><span class="badge badge-green">충분</span></td>
+      </tr>
+      <tr>
+        <td><strong>Q2 검토 결과</strong></td>
+        <td><span class="badge badge-green">충분</span></td>
+        <td><span class="badge badge-green">충분</span></td>
+        <td><span class="badge badge-green">충분</span></td>
+      </tr>
+      <tr>
+        <td><strong>1순위 불확실성</strong></td>
+        <td>Valorant Mobile 흡수력</td>
+        <td>네트워크 레이턴시 극복</td>
+        <td>콘텐츠 파이프라인 역량</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">* Gemini의 "불명확"은 BM 생존력 우려에서 기인하며, 검증 프레임 기준으로는 3개 LLM 모두 "충분"에 해당합니다. 이 결과는 의사결정의 참고자료로 활용됩니다.</p>
+</section>
+
+<!-- NEXT: 제작 착수 전 해소 조건 -->
+<section id="next">
+  <div class="section-label">NEXT STEPS</div>
+  <div class="divider"></div>
+  <h2 class="section-title">사고실험에서 도출된 7가지 검토 포인트</h2>
+  <p class="section-subtitle">사고실험 결과 도출된 <span class="kw kw-blue">주요 검토 사항</span>입니다. 향후 <span class="kw kw-green">UA 테스트</span> 및 별도 검증을 통해 추가 데이터를 확보하고, 의사결정 시 참고할 수 있습니다.</p>
+
+  <ul class="condition-list">
+    <li>
+      <span class="condition-num">1</span>
+      <div>
+        <strong>3GB RAM 저사양 기기에서 한타 구동 보장</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">LLM 3개 공통 + Gemini 기술 리스크 1순위 &middot; <span class="badge badge-red">기술 — 타협 불가</span></div>
+      </div>
+    </li>
+    <li>
+      <span class="condition-num">2</span>
+      <div>
+        <strong>SEA(MOBA, Shooter) 유저를 1차 타겟으로 검토</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">유저 패널 3인 공통 제언 &middot; <span class="badge badge-amber">전략 — 설계 방향 참고</span></div>
+      </div>
+    </li>
+    <li>
+      <span class="condition-num">3</span>
+      <div>
+        <strong>슈터만의 고유 가치 정의 ("MOBA보다 더 나아서 오는 이유")</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">MOBA 유저 페르소나 Nattaporn &middot; <span class="badge badge-amber">차별화</span></div>
+      </div>
+    </li>
+    <li>
+      <span class="condition-num">4</span>
+      <div>
+        <strong>맵/레벨 디자인 프로토타입 검증</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Alex Chen 제언 &middot; <span class="badge badge-blue">기술 — 플레이테스트 선행</span></div>
+      </div>
+    </li>
+    <li>
+      <span class="condition-num">5</span>
+      <div>
+        <strong>18~24개월 콘텐츠 파이프라인 사전 확보</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">ChatGPT 운영 리스크 + Omar Al-Rashid &middot; <span class="badge badge-purple">운영</span></div>
+      </div>
+    </li>
+    <li>
+      <span class="condition-num">6</span>
+      <div>
+        <strong>비용-수익 손익분기 시나리오 수립</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Omar Al-Rashid &middot; <span class="badge badge-purple">투자 — 제작 착수 전 필수</span></div>
+      </div>
+    </li>
+    <li>
+      <span class="condition-num">7</span>
+      <div>
+        <strong>Valorant Mobile 글로벌 소프트런치 이후 포지셔닝 재확인</strong>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Claude + Marcus Kim &middot; <span class="badge badge-blue">경쟁 — 2026 Q2 이후 재검토</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="quote-block">
+    사고실험이 제공하는 것: <strong>"이론적 판단 근거"</strong><br>
+    UA 테스트가 제공하는 것: <strong>"실제 시장 데이터"</strong><br>
+    두 단계의 인사이트가 모여, 경영진의 의사결정을 뒷받침하는 종합적인 판단 근거가 됩니다.
+  </div>
+</section>
+
+<!-- Footer -->
+<div class="footer">
+  AEGIS 사전 검증 방법론 &middot; 2026-03-24 &middot; Prepared by 차준호
+</div>
+
+</body>
+</html>
